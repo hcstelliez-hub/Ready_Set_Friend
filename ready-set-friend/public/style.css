@@ -1,0 +1,273 @@
+/* ===============================================================
+   Ready? Set, Friend!  —  retro-pixel phone styles
+   Colors are pulled from the button art so everything matches.
+   Change a color here and it changes everywhere.
+   =============================================================== */
+:root {
+  --ink: #5c1624;      /* dark maroon outline (same as the timer) */
+  --red: #ff4d61;      /* the big red button */
+  --pink: #ffb8c6;
+  --blush: #ffe3e8;
+  --mint: #dff3ee;
+  --butter: #ffe08a;
+  --sky: #a9defa;
+  --paper: #fffaf7;
+  --muted: #b89a97;
+  --pixel: "Press Start 2P", ui-monospace, Menlo, Consolas, monospace;
+  --body: "VT323", ui-monospace, Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html, body { margin: 0; min-height: 100%; }
+body {
+  font-family: var(--body);
+  font-size: 22px;
+  line-height: 1.15;
+  color: var(--ink);
+  -webkit-tap-highlight-color: transparent;
+  /* pastel gradient + faint pixel grid, like the reference windows */
+  background:
+    repeating-linear-gradient(0deg, rgba(255,255,255,.35) 0 2px, transparent 2px 20px),
+    repeating-linear-gradient(90deg, rgba(255,255,255,.35) 0 2px, transparent 2px 20px),
+    linear-gradient(180deg, #d9f2e6 0%, #fde1ec 100%);
+  background-attachment: fixed;
+}
+
+.app {
+  max-width: 430px;
+  margin: 0 auto;
+  min-height: 100dvh;
+  padding: 22px 18px 30px;
+  display: flex;
+  flex-direction: column;
+}
+.screen { display: flex; flex-direction: column; gap: 20px; flex: 1; }
+.stack { display: flex; flex-direction: column; gap: 14px; }
+.center { text-align: center; align-items: center; }
+
+/* ---------- logo ---------- */
+.logo {
+  margin: 14px 0 0;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  font-family: var(--pixel);
+  font-size: 28px;
+  letter-spacing: 1px;
+  line-height: 1;
+}
+.logo span {
+  text-shadow:
+    -3px 0 0 var(--ink), 3px 0 0 var(--ink), 0 -3px 0 var(--ink), 0 3px 0 var(--ink),
+    -3px -3px 0 var(--ink), 3px -3px 0 var(--ink), -3px 3px 0 var(--ink), 3px 3px 0 var(--ink),
+    6px 6px 0 rgba(92,22,36,.3);
+}
+.l1 { color: #fff; }
+.l2 { color: var(--butter); }
+.l3 { color: var(--red); font-size: 32px; animation: bob 1.6s steps(2) infinite; }
+@keyframes bob { 50% { transform: translateY(-4px); } }
+.tagline { text-align: center; margin: 4px 0 0; font-size: 24px; }
+.fine { text-align: center; font-size: 18px; opacity: .7; margin: auto 0 0; }
+
+/* ---------- pixel window ---------- */
+.win {
+  background: var(--paper);
+  margin: 4px;
+  box-shadow: 0 -4px 0 0 var(--ink), 0 4px 0 0 var(--ink), -4px 0 0 0 var(--ink), 4px 0 0 0 var(--ink);
+  filter: drop-shadow(6px 6px 0 rgba(92, 22, 36, .22));
+}
+.win-bar {
+  display: flex; justify-content: space-between; align-items: center;
+  background: var(--pink);
+  border-bottom: 4px solid var(--ink);
+  padding: 8px 10px;
+  font-family: var(--pixel);
+  font-size: 11px;
+  letter-spacing: .5px;
+}
+.win-dots { display: inline-flex; gap: 5px; }
+.win-dots i { width: 10px; height: 10px; background: var(--paper); box-shadow: 0 0 0 2px var(--ink); display: block; }
+.win-body { padding: 16px; }
+.win.slim .win-body { padding: 10px 14px; }
+
+/* ---------- text ---------- */
+.lead { margin: 0; font-size: 24px; }
+.lead.center { text-align: center; }
+.h2 { font-family: var(--pixel); font-size: 15px; line-height: 1.6; margin: 0; }
+.error { color: #c0152c; background: #ffe0e4; padding: 6px 10px; margin: 0; font-size: 22px; box-shadow: 0 0 0 3px #c0152c; }
+.counter { margin: 0; text-align: center; font-size: 22px; }
+.big-emoji { font-size: 54px; animation: bob 1.4s steps(2) infinite; }
+
+/* ---------- form fields ---------- */
+.field { display: flex; flex-direction: column; gap: 8px; }
+.field span { font-family: var(--pixel); font-size: 10px; }
+.field em { font-style: normal; opacity: .6; }
+input {
+  font-family: var(--body);
+  font-size: 26px;
+  color: var(--ink);
+  background: #fff;
+  border: 0;
+  border-radius: 0;
+  padding: 10px 12px;
+  margin: 4px;
+  width: calc(100% - 8px);
+  box-shadow: 0 -4px 0 0 var(--ink), 0 4px 0 0 var(--ink), -4px 0 0 0 var(--ink), 4px 0 0 0 var(--ink);
+  outline: none;
+}
+input:focus { background: var(--blush); }
+input::placeholder { color: #b9979a; }
+
+/* ---------- buttons ---------- */
+.btn {
+  font-family: var(--pixel);
+  font-size: 13px;
+  text-transform: uppercase;
+  color: #fff;
+  background: var(--red);
+  border: 0;
+  border-radius: 0;
+  padding: 16px 18px;
+  margin: 4px;
+  cursor: pointer;
+  box-shadow:
+    0 -4px 0 0 var(--ink), 0 4px 0 0 var(--ink), -4px 0 0 0 var(--ink), 4px 0 0 0 var(--ink),
+    inset 0 -6px 0 0 rgba(0,0,0,.2), inset 0 4px 0 0 rgba(255,255,255,.3);
+  touch-action: manipulation;
+}
+.btn:active:not(:disabled) { transform: translateY(3px); }
+.btn:disabled { background: #cdb4b4; color: #f6ecec; cursor: not-allowed; }
+.btn.small { padding: 14px 12px; font-size: 11px; margin: 4px 4px 4px 10px; }
+.btn.ghost { background: var(--butter); color: var(--ink); font-size: 11px; }
+.btn.ghost:disabled { background: #e6d7cf; color: #a58b88; }
+.btn.ghost.ready { animation: pulse 1s steps(2) infinite; }
+@keyframes pulse { 50% { background: #fff0b8; } }
+
+/* ---------- interest tiles ---------- */
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 12px; padding: 4px; }
+.tile {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  font-family: var(--body); font-size: 19px; color: var(--ink);
+  background: #fff;
+  border: 0; border-radius: 0;
+  padding: 10px 2px 8px;
+  cursor: pointer;
+  box-shadow: 0 -3px 0 0 var(--ink), 0 3px 0 0 var(--ink), -3px 0 0 0 var(--ink), 3px 0 0 0 var(--ink);
+  touch-action: manipulation;
+}
+.tile .ico { font-size: 34px; line-height: 1.1; height: 40px; display: flex; align-items: center; }
+.tile .ico img { width: 40px; height: 40px; image-rendering: pixelated; }
+.tile[aria-pressed="true"] {
+  background: var(--butter);
+  transform: translateY(-2px);
+  box-shadow: 0 -3px 0 0 var(--ink), 0 3px 0 0 var(--ink), -3px 0 0 0 var(--ink), 3px 0 0 0 var(--ink), 0 8px 0 0 var(--red);
+}
+.tile[aria-pressed="true"]::after { content: "★"; position: absolute; }
+.tile { position: relative; }
+.tile[aria-pressed="true"]::after { top: -2px; right: 4px; font-size: 16px; color: var(--red); }
+
+/* keeps the Done button on screen while scrolling the interest grid */
+.sticky-foot {
+  position: sticky; bottom: 0;
+  display: flex; flex-direction: column; gap: 6px;
+  background: var(--paper);
+  padding: 10px 0 4px;
+  margin: 0 -4px;
+  border-top: 4px dashed var(--pink);
+}
+
+/* ---------- the button stage ---------- */
+.stage {
+  position: relative;
+  width: min(100%, calc(66dvh * 0.6846)); /* keeps the whole case on screen */
+  aspect-ratio: 764 / 1116;
+  margin: 0 auto;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.stage img { width: 100%; height: 100%; display: block; image-rendering: pixelated; pointer-events: none; }
+.stage.tappable { cursor: pointer; }
+.stage.nudge { animation: nudge .35s steps(4); }
+@keyframes nudge { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+.press-hit {
+  position: absolute;
+  left: 23.6%; top: 38.3%; width: 53.4%; height: 31.8%;
+  background: transparent; border: 0; padding: 0; cursor: pointer;
+  border-radius: 50%;
+}
+.press-hit:focus-visible { outline: 3px dashed var(--ink); }
+
+/* ---------- pool ---------- */
+.loadbar {
+  position: relative; width: 100%; height: 36px; margin: 8px 0; background: #fff;
+  box-shadow: 0 -4px 0 0 var(--ink), 0 4px 0 0 var(--ink), -4px 0 0 0 var(--ink), 4px 0 0 0 var(--ink);
+  width: calc(100% - 16px);
+}
+.loadbar::before {
+  content: ""; position: absolute; inset: 5px;
+  background: repeating-linear-gradient(90deg, var(--red) 0 14px, transparent 14px 18px);
+  animation: loading 2.4s steps(12) infinite;
+}
+@keyframes loading { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+
+.chips { display: flex; flex-wrap: wrap; gap: 10px 8px; justify-content: center; padding: 2px 4px; }
+.chip {
+  font-size: 19px; background: var(--mint); padding: 2px 8px; margin: 3px;
+  box-shadow: 0 -3px 0 0 var(--ink), 0 3px 0 0 var(--ink), -3px 0 0 0 var(--ink), 3px 0 0 0 var(--ink);
+}
+.chip.hot { background: var(--butter); }
+
+/* ---------- chat ---------- */
+/* The chat fills the phone screen exactly; only the message list scrolls inside it.
+   (flex: none + a fixed height is what stops the list growing past the screen.) */
+.screen.chat {
+  flex: none;
+  height: 100vh; height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  margin: -22px -18px -30px; padding: 22px 18px 22px; gap: 14px;
+}
+.msgs {
+  flex: 1 1 0; min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  display: flex; flex-direction: column; gap: 16px;
+  padding: 8px 8px 6px;
+}
+.msgs > * { flex: none; }
+.peek-bar { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.peek-bar .fine { margin: 0; }
+.bubble {
+  max-width: 82%;
+  padding: 8px 12px;
+  font-size: 24px;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+  box-shadow: 0 -3px 0 0 var(--ink), 0 3px 0 0 var(--ink), -3px 0 0 0 var(--ink), 3px 0 0 0 var(--ink);
+  animation: pop .18s steps(3);
+}
+@keyframes pop { from { transform: scale(.85); opacity: 0; } }
+.bubble.me { align-self: flex-end; background: var(--pink); }
+.bubble.them { align-self: flex-start; background: var(--sky); }
+.bubble.sys { align-self: center; background: var(--butter); font-size: 20px; text-align: center; max-width: 94%; }
+
+.chat-form { display: flex; align-items: center; }
+.chat-form input { flex: 1; width: auto; margin: 4px 4px 4px 4px; }
+
+/* ---------- toast ---------- */
+.toast {
+  position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%);
+  max-width: min(390px, calc(100vw - 40px));
+  background: var(--ink); color: #fff;
+  font-size: 22px; text-align: center;
+  padding: 12px 16px;
+  box-shadow: 0 0 0 4px #fff, 6px 6px 0 4px rgba(0,0,0,.25);
+  z-index: 50;
+  animation: pop .2s steps(3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; }
+}
