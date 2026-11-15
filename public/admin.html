@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Host Controls — Ready? Set, Friend!</title>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    body { padding: 24px 16px 60px; }
+    .wrap { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
+    h1.admin-title { font-family: var(--pixel); font-size: 20px; margin: 0; line-height: 1.5; }
+    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 20px; }
+    .card-title { font-family: var(--pixel); font-size: 10px; margin: 0 0 10px; opacity: .75; }
+    .status { font-family: var(--pixel); font-size: 18px; margin: 0 0 12px; }
+    .status.open { color: #12823b; }
+    .status.closed { color: #c0152c; }
+    .note { font-size: 20px; margin: 10px 0 0; min-height: 24px; }
+    .stats { display: flex; flex-wrap: wrap; gap: 24px; font-size: 26px; }
+    .stats b { font-family: var(--pixel); font-size: 20px; }
+    table { width: 100%; border-collapse: collapse; font-size: 21px; }
+    th { font-family: var(--pixel); font-size: 9px; text-align: left; padding: 6px 8px; border-bottom: 4px solid var(--ink); }
+    td { padding: 6px 8px; border-bottom: 2px dashed #e5c9cf; vertical-align: top; }
+    .tag { font-family: var(--pixel); font-size: 8px; background: var(--sky); padding: 3px 5px; margin-left: 6px; }
+    .st-waiting { color: #a35d00; } .st-matched { color: #12823b; } .st-button { color: #5c1624; } .st-interests { color: #888; }
+    .btn.wide { width: calc(100% - 8px); }
+    .btn.dark { background: var(--ink); }
+    .btn.green { background: #2fb55b; }
+    .empty { opacity: .6; margin: 6px 0; }
+    #gate { max-width: 360px; margin: 80px auto 0; }
+    .linkbox { word-break: break-all; font-size: 24px; background: #fff; padding: 8px 10px; box-shadow: 0 0 0 3px var(--ink); margin: 8px 3px 0; }
+  </style>
+</head>
+<body>
+
+<div id="gate" class="win" hidden>
+  <div class="win-bar"><span>HOST LOGIN</span><span class="win-dots"><i></i><i></i><i></i></span></div>
+  <form id="gate-form" class="win-body stack">
+    <label class="field"><span>ADMIN PIN</span><input id="pin" type="password" autocomplete="off" required></label>
+    <p id="gate-error" class="error" hidden>Wrong PIN</p>
+    <button class="btn" type="submit">Enter ▶</button>
+  </form>
+</div>
+
+<div id="panel" class="wrap" hidden>
+  <h1 class="admin-title">HOST CONTROLS<br><span style="font-size:12px;opacity:.7">Ready? Set, Friend!</span></h1>
+
+  <div class="row">
+    <div class="win"><div class="win-bar"><span>1 · THE POOL</span></div>
+      <div class="win-body">
+        <p id="pool-status" class="status closed">CLOSED</p>
+        <button id="toggle-pool" class="btn wide green">Open the pool</button>
+        <p class="note">Open = phones start the countdown &amp; can press the button. Matched users can also return to the button.</p>
+      </div></div>
+
+    <div class="win"><div class="win-bar"><span>2 · MATCHING</span></div>
+      <div class="win-body">
+        <p class="card-title">PAIRS EVERYONE WAITING</p>
+        <button id="run-match" class="btn wide">Run matching</button>
+        <p id="match-note" class="note"></p>
+      </div></div>
+
+    <div class="win"><div class="win-bar"><span>3 · DEMO TOOLS</span></div>
+      <div class="win-body stack">
+        <button id="seed" class="btn wide dark">+ 4 demo players</button>
+        <button id="reset" class="btn wide dark">Reset everything</button>
+        <p class="note">Demo players wait in the pool and chat back.</p>
+      </div></div>
+  </div>
+
+  <div class="win"><div class="win-bar"><span>PHONE LINK</span></div>
+    <div class="win-body">
+      <p class="lead">Have players open this (turn it into a QR code with any QR generator):</p>
+      <div id="link" class="linkbox"></div>
+    </div></div>
+
+  <div class="win"><div class="win-bar"><span>LIVE</span></div>
+    <div class="win-body stack">
+      <div id="stats" class="stats"></div>
+      <table>
+        <thead><tr><th>PLAYER</th><th>MAJOR</th><th>INTERESTS</th><th>STATUS</th><th>PARTNER</th></tr></thead>
+        <tbody id="players"></tbody>
+      </table>
+      <p id="no-players" class="empty">Nobody has joined yet.</p>
+    </div></div>
+
+  <div class="win"><div class="win-bar"><span>MATCHES</span></div>
+    <div class="win-body">
+      <table>
+        <thead><tr><th>PAIR</th><th>SIMILARITY</th><th>SHARED</th><th>MESSAGES</th></tr></thead>
+        <tbody id="pairs"></tbody>
+      </table>
+      <p id="no-pairs" class="empty">No matches yet — open the pool, wait for players, then run matching.</p>
+    </div></div>
+</div>
+
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  let pin = sessionStorage.getItem("rsf_pin") || "";
+  let poolOpen = false;
+  $("#link").textContent = location.origin;
+
+  async function call(path, body) {
+    const opts = { headers: { "x-admin-pin": pin, "Content-Type": "application/json" } };
+    if (body !== undefined) { opts.method = "POST"; opts.body = JSON.stringify(body); }
+    const res = await fetch(path, opts);
+    if (res.status === 401) { lock(true); throw new Error("401"); }
+    return res.json();
+  }
+
+  function lock(wrong) {
+    sessionStorage.removeItem("rsf_pin");
+    $("#panel").hidden = true;
+    $("#gate").hidden = false;
+    $("#gate-error").hidden = !wrong;
+  }
+
+  $("#gate-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    pin = $("#pin").value;
+    try {
+      await call("/api/admin/state");
+      sessionStorage.setItem("rsf_pin", pin);
+      $("#gate").hidden = true;
+      $("#panel").hidden = false;
+      refresh();
+    } catch {}
+  });
+
+  function el(tag, text, cls) {
+    const e = document.createElement(tag);
+    if (text !== undefined) e.textContent = text;
+    if (cls) e.className = cls;
+    return e;
+  }
+
+  async function refresh() {
+    if (!pin) return;
+    let s;
+    try { s = await call("/api/admin/state"); } catch { return; }
+    $("#gate").hidden = true;
+    $("#panel").hidden = false;
+
+    poolOpen = s.poolOpen;
+    $("#pool-status").textContent = poolOpen ? "OPEN" : "CLOSED";
+    $("#pool-status").className = "status " + (poolOpen ? "open" : "closed");
+    $("#toggle-pool").textContent = poolOpen ? "Close the pool" : "Open the pool";
+    $("#toggle-pool").classList.toggle("green", !poolOpen);
+    $("#toggle-pool").classList.toggle("dark", poolOpen);
+
+    const count = (st) => s.users.filter((u) => u.status === st).length;
+    const stats = $("#stats");
+    stats.textContent = "";
+    [["Players", s.users.length], ["On the button", count("button")], ["Waiting", count("waiting")], ["Matched", count("matched")]].forEach(([k, v]) => {
+      const d = el("div", " " + k);
+      const b = el("b", String(v));
+      d.prepend(b);
+      stats.appendChild(d);
+    });
+
+    const body = $("#players");
+    body.textContent = "";
+    s.users.forEach((u) => {
+      const tr = document.createElement("tr");
+      const nameTd = el("td", u.name);
+      if (u.bot) nameTd.appendChild(el("span", "DEMO", "tag"));
+      tr.append(nameTd, el("td", u.major || "—"), el("td", u.interests.join(", ") || "(choosing…)"), el("td", u.status, "st-" + u.status), el("td", u.partner || "—"));
+      body.appendChild(tr);
+    });
+    $("#no-players").hidden = s.users.length > 0;
+
+    const pb = $("#pairs");
+    pb.textContent = "";
+    s.pairs.forEach((p) => {
+      const tr = document.createElement("tr");
+      tr.append(el("td", `${p.a} ♥ ${p.b}${p.closed ? " (closed)" : ""}`), el("td", p.score + "%"), el("td", p.shared.join(", ") || "—"), el("td", String(p.messages)));
+      pb.appendChild(tr);
+    });
+    $("#no-pairs").hidden = s.pairs.length > 0;
+  }
+
+  $("#toggle-pool").addEventListener("click", async () => { await call("/api/admin/pool", { open: !poolOpen }); refresh(); });
+  $("#run-match").addEventListener("click", async () => {
+    const r = await call("/api/admin/match", {});
+    $("#match-note").textContent = r.matched
+      ? `Matched ${r.matched} pair${r.matched === 1 ? "" : "s"}${r.leftover ? `; ${r.leftover} still waiting (odd one out)` : ""}.`
+      : r.leftover ? "Need at least 2 people waiting." : "Nobody is waiting yet.";
+    refresh();
+  });
+  $("#seed").addEventListener("click", async () => { await call("/api/admin/seed", { n: 4 }); refresh(); });
+  $("#reset").addEventListener("click", async () => {
+    if (!confirm("Remove every player and match, and close the pool?")) return;
+    await call("/api/admin/reset", {});
+    $("#match-note").textContent = "";
+    refresh();
+  });
+
+  setInterval(refresh, 1000);
+  if (pin) refresh(); else lock(false);
+})();
+</script>
+</body>
+</html>
