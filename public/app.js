@@ -30,6 +30,9 @@
   let cfg = { interests: [], min: 3, max: 8 };
   let last = null;      // last state from the server
   let current = null;   // which screen is showing
+  let viewingButton = false; // true when the button screen is open as a temporary page ON TOP of a chat
+  let chatKey = 0;      // id of the first message of the current chat (changes when you get a new match)
+  const KICK_MSG = "Your partner left to find someone new. Press the button to rejoin the pool!";
 
   // ---------- tiny helpers ----------
   function show(name) {
@@ -38,6 +41,10 @@
     SCREENS.forEach((s) => ($("#screen-" + s).hidden = s !== name));
     document.body.style.overflow = name === "chat" ? "hidden" : "";
     window.scrollTo(0, 0);
+    if (name === "chat") {
+      const list = $("#msgs");
+      list.scrollTop = list.scrollHeight; // always land on the newest message
+    }
   }
 
   let toastTimer;
@@ -68,6 +75,8 @@
     clearTimeout(btn.timer);
     $("#msgs").textContent = "";
     lastMsgId = 0;
+    chatKey = 0;
+    viewingButton = false;
     show("join");
     toast("Your session ended — jump back in!");
   }
@@ -170,6 +179,12 @@
     hitEl.hidden = stage !== "open";
     $("#stage-title").textContent = COPY[stage][0];
     $("#stage-msg").textContent = COPY[stage][1];
+    updatePeek();
+  }
+
+  // The "Back to chat" bar only shows when the button was opened from inside a chat
+  function updatePeek() {
+    $("#peek-bar").hidden = !(viewingButton && btn.stage !== "pressing" && btn.stage !== "done");
   }
 
   function resetClosed() {
@@ -252,6 +267,8 @@
 
   // ---------- 4. pool ----------
   function renderPool(s) {
+    viewingButton = false;
+    $("#peek-bar").hidden = true;
     show("pool");
     $("#pool-count").textContent = s.waiting;
     $("#pool-word").textContent = s.waiting === 1 ? "player" : "players";
@@ -268,13 +285,16 @@
   let lastMsgId = 0;
   const msgsEl = $("#msgs");
 
-  function renderChat(s) {
-    if (current !== "chat") {
+  // visible=false updates the chat quietly in the background (while the button page is open on top of it)
+  function renderChat(s, visible = true) {
+    const matchKey = s.messages.length ? s.messages[0].id : 0; // first message id = this particular match
+    if (matchKey !== chatKey) {
+      chatKey = matchKey;
       msgsEl.textContent = "";
       lastMsgId = 0;
       $("#chat-input").value = "";
     }
-    show("chat");
+    if (visible) show("chat");
     $("#chat-title").textContent = ("💬 " + s.partner.name).toUpperCase();
     $("#chat-sub").textContent = s.partner.major || "Your new friend";
 
@@ -328,13 +348,21 @@
     } catch {}
   });
 
-  $("#back-btn").addEventListener("click", async () => {
-    try {
-      const r = await api("/api/back-to-button", { uid });
-      if (!r.ok) return toast(r.data.error || "Not yet!");
-      current = null; // force a fresh button screen
-      await poll();
-    } catch {}
+  // "Back to the button" does NOT leave the chat. It opens the button as a temporary page on top of it.
+  // You only leave the chat (and your partner is sent back to the button) if you actually press the red button.
+  $("#back-btn").addEventListener("click", () => {
+    if (!last || !last.poolOpen) return toast("The button isn't available yet.");
+    viewingButton = true;
+    enterButtonScreen();
+  });
+
+  $("#back-to-chat").addEventListener("click", () => {
+    viewingButton = false;
+    clearTimeout(btn.timer);
+    btn.stage = "closed";
+    $("#peek-bar").hidden = true;
+    if (last && last.me.status === "matched") renderChat(last, true);
+    else poll();
   });
 
   // ---------- the polling loop ----------
@@ -345,15 +373,27 @@
         if (current !== "interests") { selected.clear(); buildTiles(); show("interests"); }
         break;
       case "button":
-        if (current !== "button") enterButtonScreen();
-        else updateButtonScreen(s);
+        if (viewingButton) {
+          // we were peeking at the button from a chat, and our partner pressed it first:
+          // the chat is over, so this is now simply our button screen
+          viewingButton = false;
+          toast(KICK_MSG);
+          updatePeek();
+          updateButtonScreen(s);
+        } else if (current !== "button") {
+          if (current === "chat") toast(KICK_MSG); // partner pressed the button and left us
+          enterButtonScreen();
+        } else {
+          updateButtonScreen(s);
+        }
         break;
       case "waiting":
         if (btn.stage === "pressing") return; // let the press animation finish first
         renderPool(s);
         break;
       case "matched":
-        renderChat(s);
+        renderChat(s, !viewingButton);
+        if (viewingButton) updateButtonScreen(s); // keep the temporary button page in sync with the pool
         break;
     }
   }

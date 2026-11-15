@@ -131,28 +131,26 @@ function runMatching() {
 }
 
 // ---------- leaving ----------
-function leavePair(u, reason) {
+// When one person leaves a match (they pressed the button, or closed the site),
+// the chat ends and the OTHER person is sent back to the button screen.
+// (A demo player just goes back to waiting so it can be matched again.)
+function leavePair(u) {
   const pair = state.pairs.get(u.pairId);
   u.pairId = null;
   if (!pair) return;
+  state.pairs.delete(pair.id);
   const partner = state.users.get(pair.a === u.id ? pair.b : pair.a);
-  u.history.add(partner ? partner.id : "");
-  if (partner) partner.history.add(u.id);
-  if (!partner || partner.bot || partner.pairId !== pair.id) {
-    state.pairs.delete(pair.id);
-    // a demo player whose human left goes back to waiting so it can be matched again
-    if (partner && partner.bot) {
-      partner.pairId = null;
-      partner.status = "waiting";
-    }
-    return;
+  if (!partner) return;
+  u.history.add(partner.id);
+  partner.history.add(u.id);
+  if (partner.pairId === pair.id) {
+    partner.pairId = null;
+    partner.status = partner.bot ? "waiting" : "button";
   }
-  pair.closed = true;
-  addMessage(pair, "system", `${u.name} ${reason}. You can find someone new when the button is available again.`);
 }
 
 function removeUser(u) {
-  if (u.pairId) leavePair(u, "left the site");
+  if (u.pairId) leavePair(u);
   state.users.delete(u.id);
 }
 
@@ -213,18 +211,9 @@ const routes = {
     const u = state.users.get(body.uid);
     if (!u) return [410, { gone: true }];
     if (!state.poolOpen) return [409, { error: "The matching pool isn't open right now." }];
-    if (u.status === "button") u.status = "waiting";
-    return [200, { ok: true }];
-  },
-
-  "POST /api/back-to-button": (body) => {
-    const u = state.users.get(body.uid);
-    if (!u) return [410, { gone: true }];
-    if (!state.poolOpen) return [409, { error: "The button isn't available yet." }];
-    if (u.status === "matched") {
-      leavePair(u, "left to find someone new");
-      u.status = "button";
-    }
+    // Pressing the button while matched ends that chat: the partner is sent back to the button.
+    if (u.status === "matched") leavePair(u);
+    if (u.status === "button" || u.status === "matched") u.status = "waiting";
     return [200, { ok: true }];
   },
 
@@ -233,7 +222,6 @@ const routes = {
     if (!u) return [410, { gone: true }];
     const pair = u.pairId ? state.pairs.get(u.pairId) : null;
     if (!pair) return [409, { error: "You're not in a chat." }];
-    if (pair.closed) return [409, { error: "Your partner has left this chat." }];
     const text = clean(body.text, 300);
     if (!text) return [400, { error: "Empty message." }];
     addMessage(pair, u.id, text);
